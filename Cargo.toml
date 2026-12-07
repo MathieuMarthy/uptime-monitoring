@@ -33,7 +33,7 @@ rustls = { version = "0.23.46", default-features = false, features = ["ring", "s
 x509-parser = "0.18.1"
 memchr = "2.8.3"
 unicode-normalization = "0.1.25"
-jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "1.1.0", default-features = false, features = ["std", "tzdb-bundle-always"] }
 hmac = "0.13.0"
 sha1 = "0.11.0"
 futures-util = { version = "0.3", default-features = false }
