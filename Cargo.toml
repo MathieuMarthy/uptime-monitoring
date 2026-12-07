@@ -37,7 +37,7 @@ jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-
 hmac = "0.13.0"
 sha1 = "0.11.0"
 futures-util = { version = "0.3", default-features = false }
-qrcode = { version = "0.14.1", default-features = false }
+qrcode = { version = "0.15.0", default-features = false }
 lettre = { version = "0.11.23", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "rustls-platform-verifier"] }
 
 [dev-dependencies]
