@@ -200,8 +200,8 @@ async fn update_general(
 ) -> Result<Response, AppError> {
     let form = form_or_invalid(form)?;
     match form.validate() {
-        Ok((timezone, language)) => {
-            Settings::update_general(&state.db, &timezone, language).await?;
+        Ok((timezone, language, down_reminder_min)) => {
+            Settings::update_general(&state.db, &timezone, language, down_reminder_min).await?;
             state.language.set(language);
             // Weekly maintenance windows follow the instance timezone.
             state.maintenances.reload(&state.db).await?;

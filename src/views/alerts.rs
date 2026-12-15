@@ -84,6 +84,7 @@ impl IndexTemplate {
 fn event_label(event: &str) -> &'static str {
     match event {
         "down" => t("Down"),
+        "still_down" => t("Still down"),
         "up" => t("Up"),
         "tls_expiring" => t("Certificate"),
         "degraded" => t("Slow"),

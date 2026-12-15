@@ -54,6 +54,8 @@ pub struct MonitorRef {
 pub enum Event {
     /// The failure threshold was reached; the outage started at `since`.
     Down { since: i64, cause: String },
+    /// Reminder: the outage that started at `since` goes on.
+    StillDown { since: i64, cause: String },
     /// The outage that started at `down_since` is over.
     Up { down_since: i64 },
     /// The certificate expires within the monitor's warning period, or has expired.
@@ -75,6 +77,7 @@ impl Event {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Down { .. } => "down",
+            Self::StillDown { .. } => "still_down",
             Self::Up { .. } => "up",
             Self::TlsExpiring { .. } => "tls_expiring",
             Self::Degraded { .. } => "degraded",

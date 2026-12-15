@@ -6,12 +6,16 @@ use serde::Deserialize;
 pub const CHECKS_RETENTION_DAYS: std::ops::RangeInclusive<i64> = 2..=365;
 /// About a century: beyond, leave the field blank to keep history forever.
 pub const HISTORY_RETENTION_MAX_DAYS: i64 = 36_500;
+/// A week.
+pub const DOWN_REMINDER_MAX_MIN: i64 = 10_080;
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct GeneralForm {
     pub timezone: String,
     pub language: String,
+    /// Blank: no reminder.
+    pub down_reminder_min: String,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -69,8 +73,8 @@ pub fn timezones() -> Vec<String> {
 }
 
 impl GeneralForm {
-    /// The timezone, exactly as listed by `timezones()`, and the language.
-    pub fn validate(&self) -> Result<(String, Lang), FieldErrors> {
+    /// The timezone, exactly as listed by `timezones()`, the language and the down reminder.
+    pub fn validate(&self) -> Result<(String, Lang, Option<i64>), FieldErrors> {
         let mut errors = FieldErrors::new();
         let timezone = self.timezone.trim();
         if !jiff::tz::db()
@@ -87,8 +91,24 @@ impl GeneralForm {
         if language.is_none() {
             errors.insert("language", t("Unknown language.").to_string());
         }
+        let reminder = match self.down_reminder_min.trim() {
+            "" => None,
+            raw => match raw.parse::<i64>() {
+                Ok(min) if (1..=DOWN_REMINDER_MAX_MIN).contains(&min) => Some(min),
+                _ => {
+                    errors.insert(
+                        "down_reminder_min",
+                        tf(
+                            "Enter a number of minutes up to {}, or leave it blank.",
+                            &[&DOWN_REMINDER_MAX_MIN],
+                        ),
+                    );
+                    None
+                }
+            },
+        };
         match language {
-            Some(language) if errors.is_empty() => Ok((timezone.to_string(), language)),
+            Some(language) if errors.is_empty() => Ok((timezone.to_string(), language, reminder)),
             _ => Err(errors),
         }
     }
@@ -180,6 +200,20 @@ mod tests {
     }
 
     #[test]
+    fn down_reminder_is_blank_or_a_number_of_minutes() {
+        let form = |min: &str| GeneralForm {
+            timezone: "UTC".to_string(),
+            language: "en".to_string(),
+            down_reminder_min: min.to_string(),
+        };
+        assert_eq!(form(" 30 ").validate().unwrap().2, Some(30));
+        assert_eq!(form("").validate().unwrap().2, None);
+        for min in ["0", "-5", "abc", "10081"] {
+            assert!(form(min).validate().is_err(), "{min:?}");
+        }
+    }
+
+    #[test]
     fn timezone_must_be_listed() {
         let zones = timezones();
         assert!(zones.iter().any(|z| z == "Europe/Paris"));
@@ -187,10 +221,11 @@ mod tests {
         let form = |tz: &str| GeneralForm {
             timezone: tz.to_string(),
             language: "en".to_string(),
+            down_reminder_min: String::new(),
         };
         assert_eq!(
             form(" UTC ").validate().unwrap(),
-            ("UTC".to_string(), Lang::En)
+            ("UTC".to_string(), Lang::En, None)
         );
         for tz in ["", "europe/paris", "Mars/Olympus", "../etc"] {
             assert!(form(tz).validate().is_err(), "{tz:?}");

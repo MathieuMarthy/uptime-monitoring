@@ -3,7 +3,7 @@
 use crate::engine::http::HttpChecker;
 use crate::engine::slowness::SlowTransition;
 use crate::engine::verdict::{self, CheckOutcome, ErrorKind, Failure, Health, Transition};
-use crate::models::{Monitor, MonitorState, Recorded, Rules};
+use crate::models::{Monitor, MonitorState, MonitorStatus, Recorded, Rules, Settings};
 use crate::notify::{Event, MonitorRef, Notification, Notifier};
 use crate::time::now_ms;
 use crate::windows::Maintenances;
@@ -31,8 +31,8 @@ impl Scheduler {
     /// threshold) after the start of the previous one.
     pub async fn run(self: Arc<Self>, monitor: Monitor, first_delay: Duration) {
         tokio::time::sleep(first_delay).await;
-        let mut health = match MonitorState::find(&self.pool, monitor.id).await {
-            Ok(Some(state)) => state.health(),
+        let (mut health, mut previous) = match MonitorState::find(&self.pool, monitor.id).await {
+            Ok(Some(state)) => (state.health(), state.last_check_at.unwrap_or(0)),
             Ok(None) => return,
             Err(e) => {
                 tracing::error!(monitor_id = monitor.id, error = %e, "cannot read monitor state");
@@ -51,10 +51,11 @@ impl Scheduler {
                 self.checker.check(&monitor).await
             };
 
-            match self.record(&monitor, &outcome, health).await {
+            match self.record(&monitor, &outcome, health, previous).await {
                 Some(next) => health = next,
                 None => return,
             }
+            previous = outcome.checked_at;
 
             let delay = verdict::next_delay_s(
                 health,
@@ -118,7 +119,7 @@ impl Scheduler {
             // Two checks of a monitor never share an instant (the primary key).
             outcome.checked_at = outcome.checked_at.max(last_recorded + 1);
 
-            match self.record(&monitor, &outcome, health).await {
+            match self.record(&monitor, &outcome, health, last_recorded).await {
                 Some(next) => health = next,
                 None => return,
             }
@@ -142,21 +143,24 @@ impl Scheduler {
         }
     }
 
-    /// Records one check and sends its alerts. Returns the new health, or `None` when the task
-    /// must stop (see `MonitorState::record`). A database error keeps the old health.
+    /// Records one check and sends its alerts. `previous` is the time of the last recorded check
+    /// (0 if none). Returns the new health, or `None` when the task must stop (see
+    /// `MonitorState::record`). A database error keeps the old health.
     async fn record(
         &self,
         monitor: &Monitor,
         outcome: &CheckOutcome,
         health: Health,
+        previous: i64,
     ) -> Option<Health> {
+        let in_maintenance = self.maintenances.covers(monitor.id, outcome.checked_at);
         match MonitorState::record(
             &self.pool,
             monitor.id,
             outcome,
             health,
             &Rules::of(monitor),
-            self.maintenances.covers(monitor.id, outcome.checked_at),
+            in_maintenance,
         )
         .await
         {
@@ -173,7 +177,24 @@ impl Scheduler {
                     }
                     None => {}
                 }
-                for event in events(health, &recorded, outcome) {
+                let mut events = events(health, &recorded, outcome);
+                if let Some(since) = health.failing_since
+                    && health.status == MonitorStatus::Down
+                    && recorded.health.status == MonitorStatus::Down
+                    && !in_maintenance
+                    && let Some(every_ms) = self.down_reminder_ms().await
+                    && reminder_due(since, previous, outcome.checked_at, every_ms)
+                {
+                    events.push(Event::StillDown {
+                        since,
+                        cause: outcome
+                            .failure
+                            .as_ref()
+                            .map(|f| f.message.clone())
+                            .unwrap_or_default(),
+                    });
+                }
+                for event in events {
                     self.notifier.notify(Notification {
                         monitor: Some(MonitorRef {
                             id: monitor.id,
@@ -193,6 +214,23 @@ impl Scheduler {
             }
         }
     }
+
+    /// The reminder interval, read at each check of a down monitor so a change applies at once.
+    async fn down_reminder_ms(&self) -> Option<i64> {
+        match Settings::load(&self.pool).await {
+            Ok(settings) => settings.down_reminder_min.map(|min| min * 60_000),
+            Err(e) => {
+                tracing::error!(error = %e, "cannot read the down reminder setting");
+                None
+            }
+        }
+    }
+}
+
+/// Whether the check at `at`, after the one at `previous`, is the first to pass another whole
+/// `every_ms` of the outage that started at `since`.
+fn reminder_due(since: i64, previous: i64, at: i64, every_ms: i64) -> bool {
+    (at - since) / every_ms > (previous - since).max(0) / every_ms
 }
 
 /// What to alert about after a check; `before` is the health the check started from.
@@ -299,5 +337,20 @@ mod tests {
             events(Health::PENDING, &recorded(normal, true), &slow_outcome()),
             [Event::LatencyNormal { degraded_since: 10 }]
         );
+    }
+
+    #[test]
+    fn a_reminder_is_due_once_per_period_of_outage() {
+        let min = 60_000;
+        // Outage from 0, reminders every 10 min, checks every minute.
+        assert!(!reminder_due(0, 8 * min, 9 * min, 10 * min));
+        assert!(reminder_due(0, 9 * min, 10 * min, 10 * min));
+        assert!(!reminder_due(0, 10 * min, 11 * min, 10 * min));
+        assert!(reminder_due(0, 19 * min, 20 * min + 1, 10 * min));
+        // Back after a long stop: one reminder, not one per missed period.
+        assert!(reminder_due(0, 5 * min, 45 * min, 10 * min));
+        // No previous check: counts from the start of the outage.
+        assert!(!reminder_due(5 * min, 0, 14 * min, 10 * min));
+        assert!(reminder_due(5 * min, 0, 15 * min, 10 * min));
     }
 }
