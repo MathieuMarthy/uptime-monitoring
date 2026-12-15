@@ -26,6 +26,8 @@ pub struct HttpChecker {
 impl HttpChecker {
     pub fn new(guard: Guard) -> Self {
         // Fails only when a provider is already installed, which is fine.
+        // ring is deliberate (small build, shared with lettre); its only lack is post-quantum key exchange.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         Self {
             guard,
