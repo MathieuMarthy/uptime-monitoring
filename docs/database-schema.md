@@ -120,7 +120,7 @@ rolled up hourly once complete; `latency_p95_ms` is the nearest-rank percentile.
   `security` = `starttls` \| `tls` \| `none`, `password` set with `username`), `enabled`, `group_alerts`
   (default 1; ignored for webhooks), `created_at`.
 - `monitor_channels`: `(monitor_id, channel_id)` PK, both FK cascade; index on `channel_id`.
-- `notification_log`: `id`, `channel_id`, `monitor_id` (both FK `SET NULL`), `event` (`down` \| `up` \|
+- `notification_log`: `id`, `channel_id`, `monitor_id` (both FK `SET NULL`), `event` (`down` \| `still_down` \| `up` \|
   `tls_expiring` \| `degraded` \| `latency_normal` \| `test`), `sent_at`, `ok`, `error`. Purged with `checks`. Indexes on `channel_id` and
   `(monitor_id, sent_at)`.
 

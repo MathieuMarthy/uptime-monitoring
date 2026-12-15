@@ -3488,3 +3488,8 @@ de: {} ist weiterhin offline
 fr: {}\nHors ligne depuis {} (début : {}).
 es: {}\nCaído desde hace {} (inicio: {}).
 de: {}\nOffline seit {} (Beginn: {}).
+
+Still down
+fr: Toujours hors ligne
+es: Sigue caído
+de: Weiterhin offline

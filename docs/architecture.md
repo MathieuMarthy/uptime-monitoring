@@ -310,7 +310,8 @@ proxy, every client shares the proxy's IP and the limit becomes global.
   always come in pairs whatever the setting does meanwhile. Only transitions alert: nothing on startup, pause or deletion.
 - **Down reminders.** With `settings.down_reminder_min` set, a check of a monitor still down (outside maintenance)
   that passes another whole period since the outage started (compared with the previous recorded check, so a restart
-  sends one, not a burst) adds a `StillDown` event (cause, start, length). It is logged and grouped as a `down`.
+  sends one, not a burst) adds a `still_down` event (cause, start, length). It is never grouped, and the incident
+  timeline leaves it out (it lists `down` and `up` only).
 - **Dispatch** (`notify/mod.rs`). A bounded queue (1 000; beyond, alerts are dropped and logged) feeds one task,
   which reads the monitor's enabled channels as each alert arrives. Channels with `group_alerts` (any kind but
   webhook, `Channel::groups`) share a window: a `down` or `up` opens it for 15 s (fixed, not sliding), and every

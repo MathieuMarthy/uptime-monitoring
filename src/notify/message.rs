@@ -131,7 +131,7 @@ impl Message {
         for n in notifications.iter().take(GROUP_MAX_LINES) {
             let name = n.monitor.as_ref().map_or("", |m| m.name.as_str());
             let detail = match &n.event {
-                Event::Down { cause, .. } | Event::StillDown { cause, .. } => cause.clone(),
+                Event::Down { cause, .. } => cause.clone(),
                 Event::Up { down_since } => {
                     tf("back up after {}", &[&format_duration(n.at - down_since)])
                 }
@@ -216,7 +216,7 @@ mod tests {
                 cause: String::new()
             }
             .as_str(),
-            "down"
+            "still_down"
         );
     }
 

@@ -76,8 +76,8 @@ impl Event {
     /// As stored in `notification_log.event`.
     pub fn as_str(&self) -> &'static str {
         match self {
-            // Logged and grouped as a down: `notification_log.event` has a CHECK constraint.
-            Self::Down { .. } | Self::StillDown { .. } => "down",
+            Self::Down { .. } => "down",
+            Self::StillDown { .. } => "still_down",
             Self::Up { .. } => "up",
             Self::TlsExpiring { .. } => "tls_expiring",
             Self::Degraded { .. } => "degraded",
@@ -88,10 +88,7 @@ impl Event {
 
     /// Sent in one message with the same event of other monitors happening at the same time.
     fn groups(&self) -> bool {
-        matches!(
-            self,
-            Self::Down { .. } | Self::StillDown { .. } | Self::Up { .. }
-        )
+        matches!(self, Self::Down { .. } | Self::Up { .. })
     }
 }
 
