@@ -156,3 +156,4 @@ rolled up hourly once complete; `latency_p95_ms` is the nearest-rank percentile.
 | `history_retention_days` | NULL = kept forever (incidents, slowdowns, daily stats); otherwise ≥ `checks_retention_days` |
 | `block_private_targets` | 0 |
 | `language` | `'en'` (`en`, `fr`, `es` or `de`; chosen during setup) |
+| `down_reminder_min` | NULL = no reminder; otherwise minutes (1 to 10 080) between reminders while a monitor stays down |

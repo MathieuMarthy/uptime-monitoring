@@ -71,6 +71,12 @@
                     <span class="form-hint">{{ "Used for every page, public status pages included, and for notifications."|t }}</span>
                     {% call field_error("language") %}{% endcall %}
                 </div>
+                <div class="form-group">
+                    <label class="form-label" for="down_reminder_min">{{ "Down reminder (minutes)"|t }}</label>
+                    <input class="form-input" id="down_reminder_min" name="down_reminder_min" type="number" min="1" max="10080" placeholder="{{ "Off"|t }}" value="{% if let Some(min) = stored.down_reminder_min %}{{ min }}{% endif %}"/>
+                    <span class="form-hint">{{ "While a monitor stays down, its alert is sent again at this interval. Blank turns reminders off."|t }}</span>
+                    {% call field_error("down_reminder_min") %}{% endcall %}
+                </div>
                 <div class="form-actions-left">
                     <button class="button-primary" type="submit">{{ "Save"|t }}</button>
                 </div>

@@ -54,6 +54,8 @@ pub struct MonitorRef {
 pub enum Event {
     /// The failure threshold was reached; the outage started at `since`.
     Down { since: i64, cause: String },
+    /// Reminder: the outage that started at `since` goes on.
+    StillDown { since: i64, cause: String },
     /// The outage that started at `down_since` is over.
     Up { down_since: i64 },
     /// The certificate expires within the monitor's warning period, or has expired.
@@ -74,7 +76,8 @@ impl Event {
     /// As stored in `notification_log.event`.
     pub fn as_str(&self) -> &'static str {
         match self {
-            Self::Down { .. } => "down",
+            // Logged and grouped as a down: `notification_log.event` has a CHECK constraint.
+            Self::Down { .. } | Self::StillDown { .. } => "down",
             Self::Up { .. } => "up",
             Self::TlsExpiring { .. } => "tls_expiring",
             Self::Degraded { .. } => "degraded",
@@ -85,7 +88,10 @@ impl Event {
 
     /// Sent in one message with the same event of other monitors happening at the same time.
     fn groups(&self) -> bool {
-        matches!(self, Self::Down { .. } | Self::Up { .. })
+        matches!(
+            self,
+            Self::Down { .. } | Self::StillDown { .. } | Self::Up { .. }
+        )
     }
 }
 

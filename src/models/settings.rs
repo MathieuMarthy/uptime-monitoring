@@ -13,13 +13,15 @@ pub struct Settings {
     pub block_private_targets: bool,
     /// Code of the interface and notification language.
     pub language: String,
+    /// Minutes between reminders while a monitor stays down; `None`: no reminder.
+    pub down_reminder_min: Option<i64>,
 }
 
 impl Settings {
     pub async fn load(pool: &SqlitePool) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             "SELECT timezone, checks_retention_days, history_retention_days, block_private_targets,
-                    language
+                    language, down_reminder_min
              FROM settings WHERE id = 1",
         )
         .fetch_one(pool)
@@ -30,12 +32,16 @@ impl Settings {
         pool: &SqlitePool,
         timezone: &str,
         language: Lang,
+        down_reminder_min: Option<i64>,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE settings SET timezone = ?, language = ? WHERE id = 1")
-            .bind(timezone)
-            .bind(language.code())
-            .execute(pool)
-            .await?;
+        sqlx::query(
+            "UPDATE settings SET timezone = ?, language = ?, down_reminder_min = ? WHERE id = 1",
+        )
+        .bind(timezone)
+        .bind(language.code())
+        .bind(down_reminder_min)
+        .execute(pool)
+        .await?;
         Ok(())
     }
 

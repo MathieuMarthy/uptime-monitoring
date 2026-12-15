@@ -223,6 +223,7 @@ mod tests {
             history_retention_days: None,
             block_private_targets: false,
             language: "en".to_string(),
+            down_reminder_min: None,
         };
         let storage = StorageUse {
             checks_per_day: 100.0 * 1440.0,

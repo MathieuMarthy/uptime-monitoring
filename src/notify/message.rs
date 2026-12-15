@@ -39,6 +39,18 @@ impl Message {
                 ),
                 Severity::Critical,
             ),
+            Event::StillDown { since, cause } => (
+                tf("{} is still down", &[&name]),
+                tf(
+                    "{}\nDown for {}, since {}.",
+                    &[
+                        &cause,
+                        &format_duration(notification.at - since),
+                        &format_datetime(tz, *since),
+                    ],
+                ),
+                Severity::Critical,
+            ),
             Event::Up { down_since } => (
                 tf("{} is up", &[&name]),
                 tf(
@@ -119,7 +131,7 @@ impl Message {
         for n in notifications.iter().take(GROUP_MAX_LINES) {
             let name = n.monitor.as_ref().map_or("", |m| m.name.as_str());
             let detail = match &n.event {
-                Event::Down { cause, .. } => cause.clone(),
+                Event::Down { cause, .. } | Event::StillDown { cause, .. } => cause.clone(),
                 Event::Up { down_since } => {
                     tf("back up after {}", &[&format_duration(n.at - down_since)])
                 }
@@ -183,6 +195,29 @@ mod tests {
 
     fn message(event: Event) -> Message {
         Message::new(&notification(event), &TimeZone::UTC, None)
+    }
+
+    #[test]
+    fn still_down_tells_how_long() {
+        let m = message(Event::StillDown {
+            since: 10 * DAY_MS - 2 * 3_600_000,
+            cause: "timeout".to_string(),
+        });
+        assert_eq!(m.title, "API is still down");
+        assert!(
+            m.text.starts_with("timeout\nDown for 2 h 00 min"),
+            "{}",
+            m.text
+        );
+        assert_eq!(m.severity, Severity::Critical);
+        assert_eq!(
+            Event::StillDown {
+                since: 0,
+                cause: String::new()
+            }
+            .as_str(),
+            "down"
+        );
     }
 
     #[test]

@@ -3463,3 +3463,28 @@ Log Out Other Sessions
 fr: Déconnecter les autres sessions
 es: Cerrar las demás sesiones
 de: Andere Sitzungen abmelden
+
+Down reminder (minutes)
+fr: Rappel hors ligne (minutes)
+es: Recordatorio de caída (minutos)
+de: Offline-Erinnerung (Minuten)
+
+Enter a number of minutes up to {}, or leave it blank.
+fr: Saisissez un nombre de minutes jusqu'à {}, ou laissez vide.
+es: Introduzca un número de minutos hasta {}, o déjelo vacío.
+de: Geben Sie eine Anzahl von Minuten bis {} ein oder lassen Sie das Feld leer.
+
+While a monitor stays down, its alert is sent again at this interval. Blank turns reminders off.
+fr: Tant qu'une sonde reste hors ligne, son alerte est renvoyée à cet intervalle. Vide désactive les rappels.
+es: Mientras un monitor siga caído, su alerta se reenvía con este intervalo. Vacío desactiva los recordatorios.
+de: Solange ein Monitor offline bleibt, wird sein Alarm in diesem Abstand erneut gesendet. Leer schaltet Erinnerungen aus.
+
+{} is still down
+fr: {} est toujours hors ligne
+es: {} sigue caído
+de: {} ist weiterhin offline
+
+{}\nDown for {}, since {}.
+fr: {}\nHors ligne depuis {} (début : {}).
+es: {}\nCaído desde hace {} (inicio: {}).
+de: {}\nOffline seit {} (Beginn: {}).
